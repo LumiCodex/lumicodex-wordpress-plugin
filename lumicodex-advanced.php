@@ -27,7 +27,7 @@ if (!defined('ABSPATH')) {
 
 define('LCA_VERSION', '1.1.0');
 define('LCA_LEGACY_VERSION', '0.9.5');
-define('LCA_COREUI_VERSION', '2.0.0');
+define('LCA_COREUI_VERSION', 'latest');
 
 /*
  * License boundaries.
@@ -54,7 +54,7 @@ define('LCA_LUMICODEX_ADMIN_APP_URL', 'https://www.lumicodex.com/admin/index');
 define('LCA_ADMIN_APP_SCRIPT_URL', '');
 define('LCA_ADMIN_APP_STYLE_URL', '');
 define('LCA_LEGACY_BASE_URL', 'https://edge.lumicodex.fast/lumicodex/0.9.5');
-define('LCA_COREUI_BASE_URL', 'https://edge.lumicodex.fast/lumicodex/2.0.0');
+define('LCA_COREUI_BASE_URL', 'https://edge.lumicodex.fast/coreui/latest');
 define('LCA_API_BASE_URL', 'https://api.lumicodex.com/');
 define('LCA_ADMIN_FONT_INTER_URL', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 define('LCA_ADMIN_MATERIAL_SYMBOLS_URL', 'https://fonts.googleapis.com/icon?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0');

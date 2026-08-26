@@ -75,7 +75,7 @@ Use `lca_lumicodex_admin_app_url`, `lca_admin_app_script_url`, `lca_admin_app_st
 == Changelog ==
 
 = 1.1.0 =
-* Load CoreUI 2.0.0 and frozen legacy 0.9.5 assets from the Cloudflare edge host.
+* Load the latest CoreUI channel and frozen legacy 0.9.5 assets from the Cloudflare edge host.
 * Keep the existing CoreUI and legacy base-URL filters for controlled overrides.
 
 = 1.0.2 =
