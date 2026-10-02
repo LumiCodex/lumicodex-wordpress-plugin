@@ -3,7 +3,7 @@
  * Plugin Name:       LumiCodex Advanced Embed Manager
  * Plugin URI:        https://www.lumicodex.com/
  * Description:       Adds LumiCodex admin tools, an album picker for pages, and frontend support for legacy and lc-embed web components.
- * Version:           1.1.0
+ * Version:           1.1.1
  * Requires at least: 5.8
  * Tested up to:      7.0
  * Requires PHP:      7.2
@@ -25,7 +25,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('LCA_VERSION', '1.1.0');
+define('LCA_VERSION', '1.1.1');
 define('LCA_LEGACY_VERSION', '0.9.5');
 define('LCA_COREUI_VERSION', 'latest');
 
@@ -116,8 +116,44 @@ function lca_enqueue_detected_frontend_assets() {
     if ($should_enqueue_legacy) {
         lca_enqueue_legacy_assets();
     }
+
+    // Theme templates, custom fields and page builders can render embeds that
+    // are absent from post_content. Check the rendered DOM as a fallback.
+    lca_enqueue_frontend_loader($content);
 }
 add_action('wp_enqueue_scripts', 'lca_enqueue_detected_frontend_assets', 20);
+
+function lca_registered_asset_url($registry, $handle, $src_filter) {
+    $asset = $registry->registered[$handle];
+    $url = $asset->src;
+    $version = null === $asset->ver ? null : ($asset->ver ? $asset->ver : $registry->default_version);
+    if (null !== $version) {
+        $url = add_query_arg('ver', $version, $url);
+    }
+
+    return esc_url_raw(apply_filters($src_filter, $url, $handle));
+}
+
+function lca_enqueue_frontend_loader($content) {
+    lca_register_frontend_assets();
+
+    $assets = array();
+    // A filter that explicitly disables a bundle must also disable the fallback.
+    if (apply_filters('lca_should_enqueue_lc_embed', true, $content)) {
+        $assets['coreui'] = lca_registered_asset_url(wp_scripts(), 'lca-coreui', 'script_loader_src');
+    }
+    if (apply_filters('lca_should_enqueue_legacy', true, $content)) {
+        $assets['legacy'] = lca_registered_asset_url(wp_scripts(), 'lca-legacy-components', 'script_loader_src');
+        $assets['legacyStyle'] = lca_registered_asset_url(wp_styles(), 'lca-legacy-theme-black', 'style_loader_src');
+    }
+
+    if (!$assets) {
+        return;
+    }
+
+    wp_enqueue_script('lca-frontend-loader', plugin_dir_url(__FILE__) . 'assets/frontend/loader.js', array(), LCA_VERSION, true);
+    wp_add_inline_script('lca-frontend-loader', 'window.LumiCodexFrontendAssets = ' . wp_json_encode($assets) . ';', 'before');
+}
 
 function lca_get_current_query_content() {
     global $post, $wp_query;
@@ -140,13 +176,15 @@ function lca_get_current_query_content() {
 }
 
 function lca_content_has_lc_embed($content) {
-    return false !== stripos($content, '<lc-embed')
+    // lc-grid belongs to the frozen legacy library despite its lc- prefix.
+    return 1 === preg_match('/<lc-(?!grid(?=[\s\/>]))[a-z][a-z0-9-]*(?=[\s\/>])/i', $content)
         || has_shortcode($content, 'lumicodex_embed')
         || has_shortcode($content, 'lc_embed');
 }
 
 function lca_content_has_legacy_embed($content) {
     return false !== stripos($content, '<lumicodex-')
+        || 1 === preg_match('/<lc-grid(?=[\s\/>])/i', $content)
         || has_shortcode($content, 'lumicodex_generic_media_view');
 }
 
@@ -459,6 +497,7 @@ function lca_allow_embed_tags_in_post_content($allowed_tags, $context) {
     );
 
     $allowed_tags['lc-embed'] = $lc_embed_attributes;
+    $allowed_tags['lc-grid'] = $legacy_attributes;
     $allowed_tags['lumicodex-generic-mediaview'] = $legacy_attributes;
     $allowed_tags['lumicodex-row-grid'] = $legacy_attributes;
     $allowed_tags['lumicodex-column-grid'] = $legacy_attributes;

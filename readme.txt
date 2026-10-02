@@ -4,7 +4,7 @@ Tags: lumicodex, web components, albums, embed, block editor
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.2
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,8 +18,9 @@ This advanced plugin includes:
 * A LumiCodex Album block available from the normal block inserter.
 * A visual grid of published albums with cover images and photo counts.
 * A live album preview in the editor after selection.
-* Conditional frontend loading for the CoreUI `lc-embed` bundle.
-* Backward-compatible loading for legacy `lumicodex-*` components and `[lumicodex_generic_media_view]`.
+* Conditional frontend loading for CoreUI `lc-*` components, including `lc-embed`.
+* Backward-compatible loading for legacy `lc-grid`, `lumicodex-*` components and `[lumicodex_generic_media_view]`.
+* A small frontend detector for embeds in custom fields, theme templates, page builders and dynamically inserted content. Component bundles load only when their tags are present.
 
 Add the LumiCodex Album block to a post, choose an album from the visual picker, and publish. The block handles the embed automatically; authors do not need to work with web-component markup or shortcodes. If needed, Choose Connect LumiCodex in the block or plugin page. A hosted LumiCodex popup handles sign-in, account creation, OTP/MFA, and consent. It returns a short-lived PKCE authorization code to this WordPress origin; access and refresh tokens are never placed in URLs or sent through cross-origin messages.
 
@@ -64,6 +65,14 @@ Legacy media view:
 
 `[lumicodex_generic_media_view account_id="ACCOUNT_ID" container_id="CONTAINER_ID"]`
 
+Existing `<lc-grid account-id="ACCOUNT_ID" container-id="CONTAINER_ID"></lc-grid>` embeds load the frozen legacy bundle and theme. Use `lc-embed` for new embeds.
+
+== Troubleshooting ==
+
+After updating the plugin, purge the WordPress page cache and any CDN cache serving the site so cached pages receive the updated script loader.
+
+If a theme renders galleries outside normal post content, the frontend detector loads their scripts from the rendered tags. For sites that need to force-load a bundle through WordPress, add `add_filter('lca_should_enqueue_lc_embed', '__return_true');` for CoreUI or `add_filter('lca_should_enqueue_legacy', '__return_true');` for legacy embeds to a site plugin or child theme. Returning false also disables the corresponding frontend fallback.
+
 == Developer Filters ==
 
 Use `lca_should_enqueue_lc_embed` or `lca_should_enqueue_legacy` to force-load assets when embeds are rendered outside normal post content.
@@ -73,6 +82,11 @@ Use `lca_api_base_url`, `lca_coreui_base_url`, and `lca_legacy_base_url` to over
 Use `lca_lumicodex_admin_app_url`, `lca_admin_app_script_url`, `lca_admin_app_style_url`, `lca_lumicodex_terms_url`, `lca_lumicodex_privacy_url`, `lca_admin_font_inter_url`, and `lca_admin_material_symbols_url` to override related external links.
 
 == Changelog ==
+
+= 1.1.1 =
+* Detect `lc-grid` as a legacy component and preserve it when WordPress sanitizes post content.
+* Detect other CoreUI `lc-*` tags as well as `lc-embed`.
+* Load missing bundles for embeds rendered by custom fields, templates, page builders or client-side insertion, without duplicating existing scripts or styles.
 
 = 1.1.0 =
 * Load the latest CoreUI channel and frozen legacy 0.9.5 assets from the Cloudflare edge host.

@@ -12,6 +12,7 @@ licensed under GPL-2.0-or-later:
 - `readme.txt`
 - `assets/editor/album-picker.js`
 - `assets/editor/album-picker.css`
+- `assets/frontend/loader.js`
 
 The full license text is in `LICENSE`.
 
