@@ -24,6 +24,16 @@
     else window.localStorage.removeItem(AUTH_KEY);
     notify(auth ? "connected" : "disconnected");
   }
+  async function disconnect() {
+    var auth = readAuth();
+    try {
+      if (auth && auth.refresh) {
+        var response = await window.fetch(apiUrl("auth/signout"), { method: "POST", redirect: "error", headers: { Authorization: "Bearer " + auth.refresh } });
+        if (!response.ok && response.status !== 401) await check(response);
+      }
+      writeAuth(null);
+    } catch (error) { notify("error", "Disconnect could not be confirmed. Check your connection and try again."); }
+  }
   function notify(type, error) { listeners.slice().forEach(function (fn) { fn({ type: type, error: error || "" }); }); }
   function subscribe(fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (item) { return item !== fn; }); }; }
   function parseDate(value) { var date = value ? new Date(value) : null; return date && !Number.isNaN(date.getTime()) ? date : null; }
@@ -47,8 +57,11 @@
       var next = Object.assign({}, auth, result || {});
       next.refresh = result && result.refresh ? result.refresh : auth.refresh;
       next.refreshExpires = result && result.refreshExpires ? result.refreshExpires : auth.refreshExpires;
+      var stored = readAuth();
+      if (!stored) throw new Error("Disconnected");
+      if (stored.refresh !== auth.refresh) return stored;
       writeAuth(next); return next;
-    } catch (error) { writeAuth(null); throw new Error("Your LumiCodex session expired. Connect again."); }
+    } catch (error) { if ((readAuth() || {}).refresh === auth.refresh) writeAuth(null); throw new Error("Your LumiCodex session expired. Connect again."); }
   }
   async function getToken() {
     var auth = readAuth(); var state = tokenState(auth);
@@ -106,7 +119,7 @@
   }
   window.addEventListener("message", function (event) { if (event.origin !== window.location.origin || !event.data) return; if (event.data.type === "lumicodex-auth-connected") notify("connected"); if (event.data.type === "lumicodex-auth-error") notify("error", event.data.message); });
   window.addEventListener("storage", function (event) { if (event.key === AUTH_KEY) notify(event.newValue ? "connected" : "disconnected"); });
-  window.LumiCodexWpAuth = { readAuth: readAuth, clear: function () { writeAuth(null); }, connect: connect, completeCallback: completeCallback, getToken: getToken, apiGet: apiGet, subscribe: subscribe };
+  window.LumiCodexWpAuth = { readAuth: readAuth, clear: disconnect, connect: connect, completeCallback: completeCallback, getToken: getToken, apiGet: apiGet, subscribe: subscribe };
   completeCallback();
   window.addEventListener("DOMContentLoaded", function () {
     var root = window.document.getElementById("lca-browser-connection");
@@ -118,7 +131,7 @@
         : '<p>Connect this browser to list and insert your published LumiCodex albums.</p><p><button type="button" class="button button-primary" data-lca-connect>Connect LumiCodex</button></p>';
       if (message) root.insertAdjacentHTML("beforeend", '<p class="notice notice-warning inline"><span>' + String(message).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }) + "</span></p>");
       var connectButton = root.querySelector("[data-lca-connect]"); if (connectButton) connectButton.onclick = function () { connect().catch(function (error) { render(error.message); }); };
-      var disconnectButton = root.querySelector("[data-lca-disconnect]"); if (disconnectButton) disconnectButton.onclick = function () { writeAuth(null); };
+      var disconnectButton = root.querySelector("[data-lca-disconnect]"); if (disconnectButton) disconnectButton.onclick = disconnect;
     }
     subscribe(function (event) { render(event.error); }); render();
   });
